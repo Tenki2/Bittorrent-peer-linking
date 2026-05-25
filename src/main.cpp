@@ -241,9 +241,10 @@ void drain_alerts(
     btclient::EventWriter& writer)
 {
     std::vector<lt::alert*> alerts;
-    session.pop_alerts(&alerts);
+    session.pop_alerts(&alerts); // Drain the alert queue into the alerts vector.
 
-    for (lt::alert* alert : alerts)
+    for (lt::alert* alert : alerts) // Loop every alert in the vector.
+    // Match each event to a relevent alert category and write a new line to NDJSON.
     {
         btclient::TimestampPair const ts = btclient::capture_timestamp();
 
@@ -318,7 +319,6 @@ void drain_alerts(
             std::string const transport = btclient::transport_from_socket_type(al->socket_type);
             btclient::PeerStats& peer = stats.note_peer_connect(
                 al->endpoint,
-                al->pid,
                 ts,
                 direction,
                 transport);
@@ -336,7 +336,7 @@ void drain_alerts(
                 ++stats.connection_failures;
             }
 
-            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, al->pid, ts);
+            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, ts);
             btclient::json payload = base_alert_payload(*al);
             payload["error"] = al->error.message();
             payload["operation"] = lt::operation_name(al->op);
@@ -344,7 +344,7 @@ void drain_alerts(
         }
         else if (auto* al = lt::alert_cast<lt::peer_disconnected_alert>(alert))
         {
-            btclient::PeerStats* peer = stats.note_peer_disconnect(al->endpoint, al->pid, ts);
+            btclient::PeerStats* peer = stats.note_peer_disconnect(al->endpoint, ts);
             btclient::json payload = base_alert_payload(*al);
             payload["error"] = al->error.message();
             payload["operation"] = lt::operation_name(al->op);
@@ -367,20 +367,18 @@ void drain_alerts(
         }
         else if (auto* al = lt::alert_cast<lt::peer_snubbed_alert>(alert))
         {
-            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, al->pid, ts);
-            peer.note_snubbed(ts);
+            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, ts);
             writer.write_event("peer_snubbed", base_alert_payload(*al), peer.event_context());
         }
         else if (auto* al = lt::alert_cast<lt::peer_unsnubbed_alert>(alert))
         {
-            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, al->pid, ts);
-            peer.note_unsnubbed(ts);
+            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, ts);
             writer.write_event("peer_unsnubbed", base_alert_payload(*al), peer.event_context());
         }
         else if (auto* al = lt::alert_cast<lt::block_downloading_alert>(alert))
         {
-            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, al->pid, ts);
-            peer.note_request_sent(ts, static_cast<int>(al->piece_index), al->block_index);
+            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, ts);
+            peer.note_request_sent(ts);
             btclient::json payload = base_alert_payload(*al);
             payload["piece"] = static_cast<int>(al->piece_index);
             payload["block"] = al->block_index;
@@ -388,9 +386,8 @@ void drain_alerts(
         }
         else if (auto* al = lt::alert_cast<lt::block_finished_alert>(alert))
         {
-            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, al->pid, ts);
-            peer.note_block_response(ts, static_cast<int>(al->piece_index), al->block_index);
-            stats.last_piece_peer_key[static_cast<int>(al->piece_index)] = peer.peer_key;
+            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, ts);
+            peer.note_block_response(ts);
             btclient::json payload = base_alert_payload(*al);
             payload["piece"] = static_cast<int>(al->piece_index);
             payload["block"] = al->block_index;
@@ -398,8 +395,8 @@ void drain_alerts(
         }
         else if (auto* al = lt::alert_cast<lt::block_timeout_alert>(alert))
         {
-            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, al->pid, ts);
-            peer.note_timeout(ts, static_cast<int>(al->piece_index), al->block_index);
+            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, ts);
+            peer.note_timeout(ts);
             btclient::json payload = base_alert_payload(*al);
             payload["piece"] = static_cast<int>(al->piece_index);
             payload["block"] = al->block_index;
@@ -407,8 +404,8 @@ void drain_alerts(
         }
         else if (auto* al = lt::alert_cast<lt::request_dropped_alert>(alert))
         {
-            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, al->pid, ts);
-            peer.note_drop(ts, static_cast<int>(al->piece_index), al->block_index);
+            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, ts);
+            peer.note_drop(ts);
             btclient::json payload = base_alert_payload(*al);
             payload["piece"] = static_cast<int>(al->piece_index);
             payload["block"] = al->block_index;
@@ -416,8 +413,8 @@ void drain_alerts(
         }
         else if (auto* al = lt::alert_cast<lt::incoming_request_alert>(alert))
         {
-            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, al->pid, ts);
-            peer.note_incoming_request(ts, al->req);
+            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, ts);
+            peer.note_incoming_request(ts);
             btclient::json payload = base_alert_payload(*al);
             payload["piece"] = static_cast<int>(al->req.piece);
             payload["start"] = al->req.start;
@@ -426,8 +423,8 @@ void drain_alerts(
         }
         else if (auto* al = lt::alert_cast<lt::block_uploaded_alert>(alert))
         {
-            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, al->pid, ts);
-            peer.note_block_uploaded(ts, static_cast<int>(al->piece_index), al->block_index);
+            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, ts);
+            peer.note_block_uploaded(ts);
             btclient::json payload = base_alert_payload(*al);
             payload["piece"] = static_cast<int>(al->piece_index);
             payload["block"] = al->block_index;
@@ -435,14 +432,14 @@ void drain_alerts(
         }
         else if (auto* al = lt::alert_cast<lt::piece_finished_alert>(alert))
         {
-            stats.note_piece_finished(static_cast<int>(al->piece_index));
+            stats.note_piece_finished();
             btclient::json payload = base_alert_payload(*al);
             payload["piece"] = static_cast<int>(al->piece_index);
             writer.write_event("piece_finished", std::move(payload));
         }
         else if (auto* al = lt::alert_cast<lt::peer_log_alert>(alert))
         {
-            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, al->pid, ts);
+            btclient::PeerStats& peer = stats.note_peer_event(al->endpoint, ts);
             btclient::json payload = base_alert_payload(*al);
             payload["peer_log_event"] = al->event_type;
             payload["direction"] = static_cast<int>(al->direction);
@@ -712,14 +709,14 @@ int main(int argc, char** argv)
             lt::settings_pack::listen_interfaces,
             "0.0.0.0:" + std::to_string(config.listen_port)
                 + ",[::]:" + std::to_string(config.listen_port));
-    if (!config.announce_ip.empty())
-    {
-        settings_pack.set_str(lt::settings_pack::announce_ip, config.announce_ip);
-    }
-    settings_pack.set_int(lt::settings_pack::alert_queue_size, 50000);
-    settings_pack.set_int(
-        lt::settings_pack::alert_mask,
-        lt::alert_category::error
+        if (!config.announce_ip.empty())
+        {
+            settings_pack.set_str(lt::settings_pack::announce_ip, config.announce_ip);
+        }
+        settings_pack.set_int(lt::settings_pack::alert_queue_size, 50000);
+        settings_pack.set_int(
+            lt::settings_pack::alert_mask,
+            lt::alert_category::error
                 | lt::alert_category::status
                 | lt::alert_category::session_log
                 | lt::alert_category::torrent_log
@@ -788,7 +785,7 @@ int main(int argc, char** argv)
         }
 
         params.save_path = config.save_path.string();
-        lt::torrent_handle torrent_handle = session.add_torrent(params, error_code);
+        lt::torrent_handle torrent_handle = session.add_torrent(params, error_code); // Hand the torrent file to libtorrent and start torrenting.
         if (error_code)
         {
             throw std::runtime_error("failed to add torrent: " + error_code.message());

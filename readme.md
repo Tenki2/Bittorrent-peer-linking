@@ -26,11 +26,6 @@ Torrent file example:
 ./build/btclient -f big.torrent -t 60 --node-role adversary
 ```
 
-Magnet example:
-
-```bash
-./build/btclient -f "magnet:?xt=urn:btih:..." --snapshot-interval-ms 1000
-```
 
 Useful flags:
 

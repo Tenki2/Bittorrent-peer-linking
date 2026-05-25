@@ -57,11 +57,10 @@ json build_session_json(
 NetworkByteTotals peer_network_byte_totals(SessionStats const& stats)
 {
     NetworkByteTotals totals;
-    for (auto const& [peer_key, peer] : stats.peers_by_key)
+    for (auto const& entry : stats.peers_by_key)
     {
-        (void)peer_key;
-        totals.downloaded += peer.total_download_bytes;
-        totals.uploaded += peer.total_upload_bytes;
+        totals.downloaded += entry.second.total_download_bytes;
+        totals.uploaded += entry.second.total_upload_bytes;
     }
     return totals;
 }
@@ -72,14 +71,12 @@ PeerObservationCounts peer_observation_counts(SessionStats const& stats)
     counts.unique_peer_endpoints_seen = static_cast<std::int64_t>(stats.unique_peers_seen());
     counts.peer_connections_observed = static_cast<std::int64_t>(stats.peers_by_key.size());
 
-    for (auto const& [peer_key, peer] : stats.peers_by_key)
+    for (auto const& entry : stats.peers_by_key)
     {
-        (void)peer_key;
+        PeerStats const& peer = entry.second;
 
         bool const had_protocol_activity =
-            peer.requests_sent > 0
-            || peer.block_responses_received > 0
-            || peer.incoming_requests_received > 0
+            peer.incoming_requests_received > 0
             || peer.blocks_uploaded > 0
             || peer.total_download_bytes > 0
             || peer.total_upload_bytes > 0;
@@ -88,9 +85,7 @@ PeerObservationCounts peer_observation_counts(SessionStats const& stats)
             ++counts.active_peer_connections;
         }
 
-        int const fingerprint_samples =
-            peer.requests_sent + peer.incoming_requests_received;
-        if (fingerprint_samples >= 100 && had_protocol_activity)
+        if (peer.incoming_requests_received >= 100 && had_protocol_activity)
         {
             ++counts.fingerprintable_peer_connections;
         }
@@ -120,8 +115,6 @@ void write_session_summary(
 
     json session = build_session_json(config, stats, exit_reason);
 
-    // The summary JSON is organized by how it will be read later: run metadata,
-    // requested config, final torrent state, aggregate metrics, then peer rows.
     json runtime_config = {
         {"listen_port", config.listen_port},
         {"listen_port_actual", actual_listen_port},
