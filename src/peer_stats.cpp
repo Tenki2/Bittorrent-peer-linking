@@ -116,8 +116,6 @@ void PeerStats::note_connect(
 {
     mark_seen(ts);
 
-    // Snapshot data can arrive before the explicit connect alert. Keep early
-    // guesses only until the alert gives us the authoritative direction/socket.
     if (!from_connect_alert || !saw_connect_alert)
     {
         if (!direction_value.empty() && direction == "unknown") direction = direction_value;
@@ -375,8 +373,6 @@ PeerStats& SessionStats::ensure_peer_for_endpoint(
     int const sequence = ++connect_sequence_by_endpoint[endpoint_key];
     std::string const peer_key = endpoint_key + "#" + std::to_string(sequence);
 
-    // A peer may reconnect from the same endpoint. The sequence suffix keeps
-    // each connection record distinct while preserving the endpoint identity.
     PeerStats peer(
         peer_key,
         endpoint_key,

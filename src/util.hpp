@@ -33,8 +33,6 @@ struct DistributionSummary {
     std::optional<double> p95;
 };
 
-// Libtorrent exposes many state fields as bit flags. This keeps those checks
-// readable at the call site.
 template <typename Flags>
 bool has_flag(Flags value, Flags flag)
 {

@@ -24,8 +24,6 @@ OutputPaths prepare_output_paths(
 {
     OutputPaths paths;
 
-    // Normal runs write into artifacts/pending/<session>. The explicit path
-    // options are mainly for tests and one-off captures.
     paths.artifact_dir = std::filesystem::absolute(
         config.artifacts_dir / "pending" / config.session_id);
     std::filesystem::path const archive_dir = std::filesystem::absolute(
@@ -103,8 +101,6 @@ void EventWriter::write_event(
 {
     TimestampPair const ts = capture_timestamp();
 
-    // Every line in the event log is a complete JSON object. Keeping the
-    // envelope fields consistent makes later analysis much easier.
     json event = {
         {"utc_ts", ts.utc_ts},
         {"mono_ns", ts.mono_ns},

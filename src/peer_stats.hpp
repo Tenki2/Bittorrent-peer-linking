@@ -17,7 +17,6 @@
 namespace btclient {
 
 struct PeerStats {
-    // Stable identity for this observed connection.
     std::string peer_key;
     std::string endpoint_key;
     std::string peer_ip;
@@ -25,8 +24,6 @@ struct PeerStats {
     std::string direction = "unknown";
     std::string transport = "unknown";
 
-    // Wall-clock strings are useful in artifacts; monotonic timestamps are used
-    // for measuring durations.
     std::string first_seen_utc;
     std::string last_seen_utc;
     std::string connected_utc;
@@ -36,18 +33,15 @@ struct PeerStats {
     std::int64_t connected_mono_ns = 0;
     std::int64_t disconnected_mono_ns = 0;
 
-    // Current connection state, as best as alerts and snapshots can tell us.
     bool active_connection = true;
     bool saw_connect_alert = false;
 
-    // Event counters collected for this peer.
     int incoming_requests_received = 0;
     int blocks_uploaded = 0;
 
     std::int64_t total_download_bytes = 0;
     std::int64_t total_upload_bytes = 0;
 
-    // Raw samples kept until the summary JSON is written.
     std::optional<std::int64_t> last_incoming_request_mono_ns;
     std::optional<std::int64_t> last_activity_window_mono_ns;
     bool last_activity_window_active = true;
@@ -103,7 +97,6 @@ private:
 };
 
 struct SessionStats {
-    // Session-wide counters and the collection of peers seen during the run.
     std::string run_id;
     std::string session_id;
     std::string started_utc;

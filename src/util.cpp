@@ -21,7 +21,6 @@ double percentile(std::vector<double> const& sorted_samples, double fraction)
     if (sorted_samples.empty()) return 0.0;
     if (sorted_samples.size() == 1) return sorted_samples.front();
 
-    // Interpolate between neighboring samples instead of snapping to one item.
     double const position = fraction * static_cast<double>(sorted_samples.size() - 1);
     std::size_t const lower_index = static_cast<std::size_t>(std::floor(position));
     std::size_t const upper_index = static_cast<std::size_t>(std::ceil(position));
@@ -79,8 +78,6 @@ std::string compact_utc_stamp(std::chrono::system_clock::time_point tp)
 
 std::int64_t monotonic_now_ns()
 {
-    // steady_clock is for durations. It does not jump if the system clock is
-    // adjusted while a run is in progress.
     return std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
 }
@@ -96,7 +93,6 @@ DistributionSummary summarize_samples(std::vector<double> const& samples)
     summary.count = samples.size();
     if (samples.empty()) return summary;
 
-    // Sort a copy so callers can keep appending samples in capture order.
     std::vector<double> sorted = samples;
     std::sort(sorted.begin(), sorted.end());
 
