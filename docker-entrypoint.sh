@@ -22,9 +22,7 @@ set -euo pipefail
 
 mkdir -p "${BT_ARTIFACTS_DIR}" "${BT_SAVE_PATH}"
 
-# Role-based preseed handling:
-# Seeder copies the baked-in payload into the active save path.
-# Other roles keep the active save path empty/fresh.
+# Handle the preseed issue by copying the preeseed if role is adversary.
 if [[ "${BT_NODE_ROLE}" == "adversary" ]]; then
     if [[ -z "${BT_PRESEED_SOURCE}" || -z "${BT_PRESEED_TARGET}" ]]; then
         echo "Adversary role requires BT_PRESEED_SOURCE and BT_PRESEED_TARGET" >&2
